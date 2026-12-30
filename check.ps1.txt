@@ -1,0 +1,3 @@
+Write-Output "PowerShell Bridge siap di Android!"
+Get-Location
+Get-ChildItem

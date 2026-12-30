@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Kalkulator Lengkap</title>
+  <style>
+    :root{--bg:#0f172a;--panel:rgba(255,255,255,.09);--button:rgba(255,255,255,.1);--hover:rgba(255,255,255,.18);--accent:#38bdf8;--accent2:#818cf8;--text:#f8fafc;--muted:#cbd5e1}*{box-sizing:border-box}body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at 15% 15%,rgba(56,189,248,.22),transparent 32%),radial-gradient(circle at 85% 80%,rgba(129,140,248,.22),transparent 35%),var(--bg)}.calculator{width:min(100%,420px);padding:24px;border:1px solid rgba(255,255,255,.13);border-radius:24px;background:var(--panel);box-shadow:0 25px 70px rgba(0,0,0,.4);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}h1{margin:0 0 18px;font-size:1.25rem;text-align:center}.display{min-height:112px;margin-bottom:16px;padding:18px;border-radius:16px;background:rgba(2,6,23,.66);text-align:right;overflow-wrap:anywhere}.expression{min-height:24px;color:var(--muted);font-size:1rem}.result{margin-top:6px;font-size:clamp(2rem,10vw,2.8rem);font-weight:700;line-height:1.1}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button{min-height:58px;border:0;border-radius:14px;color:var(--text);font:inherit;font-size:1.15rem;font-weight:650;cursor:pointer;background:var(--button);transition:transform .12s ease,background .12s ease;user-select:none}button:hover{background:var(--hover)}button:active{transform:scale(.94)}button:focus-visible{outline:3px solid rgba(56,189,248,.7);outline-offset:2px}.operator{color:#bae6fd}.equals{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 22px rgba(56,189,248,.25)}.clear{color:#fecdd3}.zero{grid-column:span 2}.history{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}.history-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--muted);font-size:.85rem}.history-title button{min-height:auto;padding:5px 8px;color:#bae6fd;font-size:.75rem;background:transparent}.history-list{max-height:125px;overflow-y:auto;color:var(--muted);font-size:.85rem}.history-item{padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.09)}.history-item strong{color:var(--text)}@media(max-width:480px){body{padding:12px}.calculator{padding:16px;border-radius:20px}.keys{gap:8px}button{min-height:54px}}
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Kalkulator">
+    <h1>Kalkulator</h1>
+    <section class="display" aria-live="polite" aria-atomic="true"><div id="expression" class="expression">&nbsp;</div><div id="result" class="result">0</div></section>
+    <section class="keys" aria-label="Tombol kalkulator">
+      <button class="clear" data-action="clear">C</button><button class="clear" data-action="backspace" aria-label="Hapus satu digit">⌫</button><button class="operator" data-action="percent">%</button><button class="operator" data-action="divide">÷</button>
+      <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="operator" data-action="multiply">×</button>
+      <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="operator" data-action="subtract">−</button>
+      <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="operator" data-action="add">+</button>
+      <button class="zero" data-value="0">0</button><button data-action="decimal">.</button><button class="equals" data-action="equals">=</button>
+    </section>
+    <section class="history" aria-label="Riwayat perhitungan"><div class="history-title"><span>Riwayat</span><button data-action="clear-history">Hapus riwayat</button></div><div id="history-list" class="history-list">Belum ada riwayat.</div></section>
+  </main>
+  <script>
+    const expressionEl=document.getElementById('expression'),resultEl=document.getElementById('result'),historyListEl=document.getElementById('history-list');let currentInput='0',previousInput='',operator='',overwrite=false,history=[];const symbols={'+':'+','-':'−','*':'×','/':'÷'};
+    function formatNumber(value){const n=Number(value);if(!Number.isFinite(n))return 'Error';return Math.abs(n)>=1e12||(Math.abs(n)>0&&Math.abs(n)<1e-9)?n.toExponential(8).replace(/0+e/,'e'):String(Number(n.toPrecision(12)))}
+    function calculate(a,op,b){const l=Number(a),r=Number(b);switch(op){case'+':return l+r;case'-':return l-r;case'*':return l*r;case'/':return r===0?NaN:l/r;default:return r}}
+    function updateDisplay(){expressionEl.innerHTML='&nbsp;';resultEl.textContent=currentInput;if(previousInput&&operator)expressionEl.textContent=`${formatNumber(previousInput)} ${symbols[operator]}`}
+    function inputNumber(value){if(overwrite){currentInput=value;overwrite=false}else if(value==='.'){if(!currentInput.includes('.'))currentInput+='.'}else currentInput=currentInput==='0'?value:currentInput+value;updateDisplay()}
+    function chooseOperator(next){if(operator&&!overwrite){const n=calculate(previousInput,operator,currentInput);if(!Number.isFinite(n))return showError();previousInput=String(n);currentInput=formatNumber(n)}else previousInput=currentInput;operator=next;overwrite=true;updateDisplay()}
+    function equals(){if(!operator||!previousInput)return;const l=previousInput,r=currentInput,n=calculate(l,operator,r);if(!Number.isFinite(n))return showError();history.unshift(`${formatNumber(l)} ${symbols[operator]} ${formatNumber(r)} = ${formatNumber(n)}`);history=history.slice(0,10);renderHistory();currentInput=formatNumber(n);previousInput='';operator='';overwrite=true;updateDisplay()}
+    function showError(){currentInput='Tidak dapat membagi dengan nol';previousInput='';operator='';overwrite=true;updateDisplay()}
+    function clearAll(){currentInput='0';previousInput='';operator='';overwrite=false;updateDisplay()}
+    function backspace(){if(overwrite)return;currentInput=currentInput.length>1?currentInput.slice(0,-1):'0';if(currentInput==='-'||currentInput==='')currentInput='0';updateDisplay()}
+    function percentage(){currentInput=formatNumber(Number(currentInput)/100);overwrite=true;updateDisplay()}
+    function renderHistory(){historyListEl.innerHTML='';if(!history.length){historyListEl.textContent='Belum ada riwayat.';return}history.forEach(item=>{const row=document.createElement('div');row.className='history-item';row.textContent=item;historyListEl.appendChild(row)})}
+    document.querySelector('.keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.value!==undefined)return inputNumber(b.dataset.value);const actions={add:()=>chooseOperator('+'),subtract:()=>chooseOperator('-'),multiply:()=>chooseOperator('*'),divide:()=>chooseOperator('/'),equals,clear:clearAll,backspace,percent:percentage,decimal:()=>inputNumber('.')};actions[b.dataset.action]?.()});
+    document.querySelector('[data-action="clear-history"]').addEventListener('click',()=>{history=[];renderHistory()});
+    window.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))inputNumber(e.key);else if(e.key==='.')inputNumber('.');else if(['+','-','*','/'].includes(e.key))chooseOperator(e.key);else if(e.key==='Enter'||e.key==='=')equals();else if(e.key==='Backspace')backspace();else if(e.key==='Escape')clearAll();else if(e.key==='%')percentage();else return;e.preventDefault()});
+    updateDisplay();
+  </script>
+</body>
+</html>
